@@ -92,7 +92,12 @@ function libraryOpenSession(): void
     if (session_status() === PHP_SESSION_ACTIVE) return;
     session_name('sfsn_library');
     $path = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/';
-    session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'path' => $path]);
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'samesite' => 'Strict',
+        'path' => $path,
+    ]);
     session_start();
 }
 
