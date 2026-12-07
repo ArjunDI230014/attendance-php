@@ -18,7 +18,7 @@ const document={body,head:new Element(),title:'Initial',querySelector:s=>s==='ma
 class Parser {parseFromString(text){const result={title:text,body:new Element(),querySelector:()=>main,getElementById:()=>null,querySelectorAll:()=>[]};result.body.childNodes=[{page:text}];return result;}}
 const context={URL,URLSearchParams,AbortController,DOMException,DOMParser:Parser,document,history,location,scrollX:0,scrollY:0,matchMedia:()=>({matches:true}),setTimeout,clearTimeout,FormData:class extends Map{constructor(form){super(form.fields||[]);}},window:{scrollTo(){},addEventListener(t,h){windowHandlers[t]=h;}},fetch:async(url,options)=>{requests.push({url,options});if(url.includes('failure'))throw Error('Network unavailable');if(url.includes('slow'))return new Promise(resolve=>pending.set(url,resolve));return response(url);}};
 function response(url,final=url){return {url:final,headers:{get:()=> 'text/html'},text:async()=>final};}
-vm.runInNewContext(fs.readFileSync('app/assets/js/navigation/navigation.mjs','utf8').replace('export function','function'),context);
+vm.runInNewContext(fs.readFileSync('app/public/assets/js/navigation/navigation.mjs','utf8').replace('export function','function'),context);
 context.installNavigation({start(){starts++;},stop(){stops++;}});
 const nav=context.SummitNextLoading;
 for(const page of ['overview','people','files','archive','overview','people','files','archive'])assert.equal(await nav.navigate(page+'.php?workspace=food'),true);

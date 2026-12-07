@@ -23,7 +23,7 @@ for(const workspace of ['food','marketplace']) {
         requests++;assert.equal(url,'file-library.php?workspace='+workspace);assert.equal(options.method,'POST');assert.equal(options.headers['X-CSRF-Token'],'section-token');assert.equal(options.body.get('workspace'),workspace);assert.equal(options.body.get('id'),'a'.repeat(32));
         return {ok:!fail,json:async()=>fail?{error:'Keep the .xlsx extension.'}:{file:{name:options.body.get('name')},deleted:options.body.get('id')}};
     };
-    const {initializeFileDialogs}=await import(`../../app/assets/js/files/file-dialogs.mjs?workspace=${workspace}`);initializeFileDialogs();
+    const {initializeFileDialogs}=await import(`../../app/public/assets/js/files/file-dialogs.mjs?workspace=${workspace}`);initializeFileDialogs();
     const link=new Element('trigger');link.dataset={workbookDialog:'rename',id:'a'.repeat(32),name:'Attendance.xlsx'};
     const click=()=>handlers.click({button:0,target:{closest:()=>link},preventDefault(){}});
     click();assert.equal(element('library-dialog').open,true);assert.equal(element('library-name').value,'Attendance.xlsx');assert.deepEqual(element('library-name').selection,[0,10]);assert.equal(requests,0);assert.equal(reloads,0);

@@ -7,13 +7,13 @@
 - **Installed copy:** `C:\xampp\htdocs\attendance_php`.
 - **Entry point:** http://localhost/attendance_php/.
 - **Workspaces:** Marketplace and Food, each with its own workbooks, attendance selection and archive.
-- **Operation:** Local XAMPP Apache/PHP; no database or Node server is needed for normal use.
+- **Operation:** Laragon HTTPS or local XAMPP Apache/PHP. PHP handles normal use without a database or Node server.
 
-The former flat source from this Git project is preserved under `archive/previous-version/original-flat-layout-20261122-135236`. The current installer targets `attendance_php`.
+The former flat source from this Git project is preserved under `archive/previous-version/original-flat-layout-20261122-135236`. The instructions below use XAMPP. For the public hostname, follow the [Laragon deployment guide](DEPLOYMENT.md).
 
 ## Requirements
 
-For normal use, install XAMPP with PHP 8.1 or newer and enable `zip`, `dom`, `xmlreader` and `mbstring`. Use a modern browser with JavaScript enabled. Apache must allow the included `.htaccess` rules; they restrict the application to this computer, set the `.mjs` MIME type and support workbook uploads up to 30 MB.
+For local use, install XAMPP with PHP 8.1 or newer and enable `zip`, `dom`, `xmlreader` and `mbstring`. Use a modern browser with JavaScript enabled. Enable Apache's `rewrite`, `headers`, `mime` and `dir` modules and allow the included `.htaccess` rules. The XAMPP installation restricts access to this computer and supports workbook uploads up to 30 MB.
 
 For development, use Node.js 20 or newer and make `php` available on PATH. Set `PHP_BINARY` if needed, for example:
 
@@ -29,11 +29,11 @@ All development commands use bundled libraries and Node built-ins. There is no n
 2. Open PowerShell in that folder and run the checks below.
 3. Run `& '.\scripts\Install Attendance PHP.ps1'`.
 4. Start Apache in XAMPP and open http://localhost/attendance_php/.
-5. Choose a workspace and open Excel files to upload or select a workbook.
+5. Create a bcrypt account with `htpasswd.exe -c -B C:\xampp\htdocs\attendance_php\storage\accounts.htpasswd operator` from the XAMPP Apache `bin` folder for a fresh install. Sign in, then choose a workspace to upload or select a workbook.
 
 The installer supports fresh installations and updates of the existing attendance app. It briefly disables web access, waits for file operations, creates a verified backup in `backups/local/`, recursively installs the organized source, and restores web access. It verifies that existing workbook files, indexes and saved selections have not changed. Known obsolete flat application files are moved into the backup after the organized files are verified.
 
-Public PHP page URLs are unchanged. Apache redirects old flat JavaScript/CSS URLs to `assets/` so already-open tabs can finish their work during this layout migration.
+Public PHP page URLs are unchanged. The installer puts PHP entry points and assets under `public/` and keeps the original XAMPP URL through the local Apache rules. Apache redirects old flat JavaScript and CSS URLs to `assets/`.
 
 A different destination can be selected explicitly:
 
@@ -65,7 +65,9 @@ Use [FILE-MAP.md](FILE-MAP.md) for exact source locations. Typical changes follo
 4. Refresh the browser once after a code deployment. Existing open tabs retain already-loaded JavaScript modules until refreshed.
 5. Check the affected feature in both workspaces when storage or navigation is involved.
 
-The in-app router initializes each new view and releases listeners from the previous view. When adding a page with JavaScript behavior, expose an initializer and cleanup function and register them in `app/assets/js/navigation/navigation.mjs`. Keep public PHP URLs at the application root; internal includes and views are protected by their own `.htaccess` files.
+The in-app router initializes each new view and releases listeners from the previous view. When adding a page with JavaScript behavior, expose an initializer and cleanup function and register them in `app/public/assets/js/navigation/navigation.mjs`. Keep HTTP entry points under `app/public/`.
+
+Use the shared page shell for new workspace pages. Standalone protected pages and JSON endpoints should load `app/includes/core/auth.php` and call `attendanceRequireLogin()` before returning data.
 
 ## Demo preview
 
@@ -73,7 +75,7 @@ The in-app router initializes each new view and releases listeners from the prev
 node scripts/preview-navigation.mjs
 ```
 
-Open the printed URL, normally http://127.0.0.1:4186/. The preview creates synthetic Food and Marketplace attendance in temporary storage. Ctrl+C stops the preview and removes its temporary files.
+Open the printed URL, normally http://127.0.0.1:4186/, and sign in with the printed temporary account. The preview creates synthetic Food and Marketplace attendance in temporary storage. Ctrl+C stops the preview and removes its temporary files.
 
 ## Package a release
 
@@ -91,7 +93,7 @@ Transfer staff data separately when required; see [DATA-STORAGE.md](DATA-STORAGE
 
 Each installer run creates a timestamped backup under `backups/local/install-*`. Previous feature-change backups are grouped under `backups/local/change-history/`. `backups/local/source-snapshots/source-layout-*` records the application before the folder reorganization, and `backups/local/installer-tests/` contains temporary-install checks.
 
-If installation fails, the installer leaves web access disabled and prints the backup location. Fix the reported issue and rerun the installer, or restore the matching application code from that backup with Apache stopped. Restore the original `.htaccess` after the code is in place.
+If installation fails, the installer leaves web access disabled and prints the backup location. Fix the reported issue and rerun the installer, or restore the matching application code from that backup with Apache stopped. Restore the `.htaccess` files for the installation root and `public/`, as applicable, after the code is in place.
 
 For a code rollback, preserve the current `storage/` folder. A data restore is a separate operation and would replace newer workbook/index/selection changes. Keep workbook files, their `library.json` and their `selected-workbook.json` together when restoring a workspace.
 

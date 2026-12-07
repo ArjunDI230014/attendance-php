@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/workbook-reader.php';
 require_once __DIR__ . '/workspace.php';
+require_once __DIR__ . '/auth.php';
 
 
 function libraryRespond(int $status, array $body): never
@@ -64,22 +65,7 @@ function libraryInspect(string $path): array
 
 function librarySave(string $path, array $files): void
 {
-    librarySaveJson($path, array_values($files));
-}
-
-function librarySaveJson(string $path, array $value): void
-{
-    $temporary = $path . '.tmp';
-    try {
-        $encoded = json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
-        if (file_put_contents($temporary, $encoded) !== strlen($encoded) || !rename($temporary, $path)) {
-            throw new RuntimeException('Could not save the file library.');
-        }
-    } finally {
-        if (is_file($temporary)) {
-            unlink($temporary);
-        }
-    }
+    attendanceSaveJson($path, array_values($files));
 }
 
 final class LibraryResponse extends RuntimeException
@@ -87,23 +73,9 @@ final class LibraryResponse extends RuntimeException
     public function __construct(public readonly int $status, public readonly array $body) { parent::__construct(); }
 }
 
-function libraryOpenSession(): void
-{
-    if (session_status() === PHP_SESSION_ACTIVE) return;
-    session_name('sfsn_library');
-    $path = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/';
-    session_set_cookie_params([
-        'httponly' => true,
-        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
-        'samesite' => 'Strict',
-        'path' => $path,
-    ]);
-    session_start();
-}
-
 function libraryToken(): string
 {
-    libraryOpenSession();
+    attendanceOpenSession();
     $_SESSION['workspaces'][workspaceRequire()]['csrf'] ??= bin2hex(random_bytes(32));
     $token = $_SESSION['workspaces'][workspaceRequire()]['csrf'];
     session_write_close();
@@ -143,13 +115,13 @@ function libraryStoredSelection(string $directory): ?string
 function libraryClearStoredSelection(string $directory, string $id): void
 {
     if (libraryStoredSelection($directory) === $id) {
-        librarySaveJson($directory . '/selected-workbook.json', ['id' => null]);
+        attendanceSaveJson($directory . '/selected-workbook.json', ['id' => null]);
     }
 }
 
 function libraryFlash(?string $message = null, bool $error = false): ?array
 {
-    libraryOpenSession();
+    attendanceOpenSession();
     if ($message !== null) {
         $_SESSION['workspaces'][workspaceRequire()]['library_flash'] = ['message' => $message, 'error' => $error];
         $flash = null;
@@ -184,6 +156,12 @@ function libraryExecute(string $method, string $action, array $values, ?array $f
         header('Allow: GET, POST');
         libraryRespond(405, ['error' => 'Use GET or POST for this endpoint.']);
     }
+    if (($method === 'POST' || $action === 'download') && !attendanceCanEditWorkbooks()) {
+        libraryRespond(403, ['error' => 'Your account has read-only workbook access.']);
+    }
+    if ($action === 'delete' && !attendanceIsAdmin()) {
+        libraryRespond(403, ['error' => 'Only an Admin can permanently delete a workbook.']);
+    }
     $token = libraryToken();
     if ($method === 'POST' && !hash_equals($token, $csrf)) {
         libraryRespond(403, ['error' => 'Your library session expired. Refresh the page and try again.']);
@@ -210,13 +188,13 @@ function libraryExecute(string $method, string $action, array $values, ?array $f
         }
         if ($method === 'GET' && $action === 'selection') {
             // Preserve an existing session selection once; disk is authoritative afterward.
-            if (!is_file($directory . '/selected-workbook.json')) {
-                libraryOpenSession();
+            if (attendanceCanEditWorkbooks() && !is_file($directory . '/selected-workbook.json')) {
+                attendanceOpenSession();
                 $legacy = $_SESSION['workspaces'][workspaceRequire()]['active_workbook'] ?? null;
                 session_write_close();
                 foreach ($files as $entry) {
                     if ($entry['id'] === $legacy && $entry['archivedAt'] === null && is_file($directory . '/' . $entry['id'] . '.xlsx')) {
-                        librarySaveJson($directory . '/selected-workbook.json', ['id' => $legacy]);
+                        attendanceSaveJson($directory . '/selected-workbook.json', ['id' => $legacy]);
                         break;
                     }
                 }
@@ -224,7 +202,7 @@ function libraryExecute(string $method, string $action, array $values, ?array $f
             libraryRespond(200, ['selected' => libraryStoredSelection($directory)]);
         }
         if ($method === 'POST' && $action === 'select' && array_key_exists('id', $values) && $values['id'] === null) {
-            librarySaveJson($directory . '/selected-workbook.json', ['id' => null]);
+            attendanceSaveJson($directory . '/selected-workbook.json', ['id' => null]);
             libraryRespond(200, ['selected' => null]);
         }
         if ($method === 'GET' && $action === 'list') {
@@ -282,8 +260,8 @@ function libraryExecute(string $method, string $action, array $values, ?array $f
                 libraryRespond(409, ['error' => 'Restore this archived file before selecting it.']);
             }
             // Validate compatibility before replacing the remembered workbook.
-            readAttendanceWorkbook($path, $entry['name']);
-            librarySaveJson($directory . '/selected-workbook.json', ['id' => $id]);
+            attendanceCachedWorkbook($path, $entry['name']);
+            attendanceSaveJson($directory . '/selected-workbook.json', ['id' => $id]);
             libraryRespond(200, ['selected' => $id]);
         }
         if ($action === 'download') {
@@ -300,11 +278,17 @@ function libraryExecute(string $method, string $action, array $values, ?array $f
             if ($entry['archivedAt'] !== null) {
                 libraryRespond(409, ['error' => 'Restore this archived file before loading it into the dashboard.']);
             }
-            libraryRespond(200, ['workbook' => readAttendanceWorkbook($path, $entry['name']), 'file' => $entry]);
+            libraryRespond(200, ['workbook' => attendanceCachedWorkbook($path, $entry['name']), 'file' => $entry]);
         }
         if ($action === 'delete') {
             if ($entry['archivedAt'] === null) {
                 libraryRespond(409, ['error' => 'Archive the file before permanently deleting it.']);
+            }
+            $cache = $directory . '/' . ATTENDANCE_WORKBOOK_CACHE;
+            foreach ([$cache, $cache . '.tmp'] as $cachedFile) {
+                if (is_file($cachedFile) && !unlink($cachedFile)) {
+                    throw new RuntimeException('Could not remove the parsed workbook cache.');
+                }
             }
             // Retain a recoverable copy until the index update succeeds.
             $pending = $path . '.deleting';

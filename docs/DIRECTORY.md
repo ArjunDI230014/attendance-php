@@ -5,26 +5,18 @@ Use `app/` for current code, `docs/` for instructions, and `scripts/` for common
 ```text
 attendance php/
 ├── app/
-│   ├── assets/
-│   │   ├── js/
-│   │   │   ├── dashboard/     # attendance, charts, profiles and calculations
-│   │   │   ├── files/         # uploads and file-action popups
-│   │   │   ├── navigation/    # page changes, history and progress
-│   │   │   └── theme/         # saved theme and circular reveal
-│   │   ├── css/
-│   │   │   ├── shared/        # base layout and shared page styles
-│   │   │   ├── dashboard/     # staff profile styles
-│   │   │   ├── files/         # file library and dialogs
-│   │   │   ├── navigation/    # transition and loading styles
-│   │   │   └── theme/         # dark palette and theme button
-│   │   └── vendor/            # bundled library and license
+│   ├── public/                # Apache document root, index.php and other HTTP routes
+│   │   └── assets/
+│   │       ├── js/            # dashboard, files, navigation and theme
+│   │       ├── css/           # shared and feature styles
+│   │       └── vendor/        # bundled library and license
 │   ├── includes/
 │   │   ├── core/              # workspaces, storage and workbook parsing
 │   │   ├── layout/            # shared header, navigation and theme helpers
 │   │   └── pages/             # dashboard, file list and upload controllers
 │   ├── views/                 # page templates
-│   ├── storage/               # access rule; live data stays in the installed app
-│   └── *.php                  # public page/API entry points
+│   └── storage/               # access rule and private runtime data on the server
+├── deploy/apache/             # Laragon vhost for snt-attendance.duckdns.org
 ├── docs/                      # handover, directory guide and file map
 ├── scripts/                   # check, install, preview and package
 ├── tests/

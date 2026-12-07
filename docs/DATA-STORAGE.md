@@ -2,7 +2,7 @@
 
 ## Live files
 
-The default installed data directory is `C:\xampp\htdocs\attendance_php\storage`.
+The default installed data directory is `C:\laragon\apps\SummitNext-Attendance\storage` on Laragon or `C:\xampp\htdocs\attendance_php\storage` on XAMPP.
 
 ```text
 storage/
@@ -21,20 +21,22 @@ storage/
 
 Each library entry records `id`, `name`, `size`, `uploadedAt`, `archivedAt` and worksheet names. The ID maps to the workbook filename in that same workspace. Food and Marketplace are resolved independently on every request.
 
+Each workspace can keep one derived `parsed-workbook.json` cache in its private storage directory. The server checks the workbook contents and parser version before reusing it. The cache is rebuilt on demand, and permanent workbook deletion removes it.
+
 The source folder `app/storage/` ships only its access rule. The installer excludes runtime files from source copying and preserves the installed libraries and selections.
 
 ## Browser and session state
 
 - The selected workbook is saved on disk per workspace and survives browser sessions and Apache restarts.
-- Follow-up actions and metric settings are stored in the current browser, separated by installation path and workspace. Use Export actions and Import actions to transfer them. Action backups are restricted to the workspace that exported them.
+- The shrinkage target is stored in the current browser for each installation path, account and workspace.
 - Theme preference is stored in the browser for the installation and applies across both workspaces.
-- CSRF tokens and transient notices use PHP sessions.
+- Sign-in, CSRF tokens and transient notices use PHP sessions. The server records failed sign-in attempts in `storage/sign-in-attempts.json`. Account roles, workspace assignments and password hashes live in `storage/accounts.json`. Include this file when moving an installation that has managed accounts.
 
 ## Data transfer
 
 Stop Apache before taking a consistent manual storage copy. Transfer the complete workspace directory, including its workbook files, `library.json` and `selected-workbook.json`. Preserve the parent `storage/.htaccess` rule. The lock file can be recreated by the application.
 
-Copying Excel files alone does not rebuild the library index. Browser-only follow-up actions require their own JSON export/import. The source handover ZIP contains no staff data, runtime indexes or installation backups.
+Transfer the indexes and selections along with the workbooks.
 
 ## Historical files
 

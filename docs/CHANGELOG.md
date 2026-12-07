@@ -1,5 +1,56 @@
 # Change log
 
+## 1.3.8 — 7 December 2026
+
+- Matched dropdowns and date fields to the light and dark themes and aligned search, navigation, theme and dialog icons.
+
+## 1.3.7 — 7 December 2026
+
+- Added attendance category filters for leave, work, days off and late arrivals in Overview and Staff attendance.
+
+## 1.3.6 — 7 December 2026
+
+- Added an All button to the leave and absence trend to restore the full workbook date range while keeping team, lead and staff status filters.
+- Removed staff review prompts, thresholds and follow-up actions from the dashboard, staff profiles and exports.
+
+## 1.3.5 — 7 December 2026
+
+- Highlighted the selected month in the leave and absence trend and kept the other months available for direct selection.
+
+## 1.3.4 — 7 December 2026
+
+- Reduced workspace and dashboard switching time by reusing parsed workbooks, sending a single compressed dashboard payload when supported, and rendering the active view once.
+
+## 1.3.3 — 7 December 2026
+
+- Routed the homepage to sign-in or the active session’s last workspace dashboard. The workspace switcher has its own page.
+
+## 1.3.2 — 7 December 2026
+
+- Showed “This username has been taken” beside the username field when an account already exists.
+
+## 1.3.1 — 7 December 2026
+
+- Made sign-in usernames case-insensitive and blocked new accounts with the same username in a different case.
+
+## 1.3.0 — 7 December 2026
+
+- Added an Accounts page for Admins to create users, assign roles and workspaces, reset passwords, and disable accounts.
+- Enforced Admin, Editor and Viewer permissions in PHP and applied workspace restrictions to pages, uploads and downloads.
+- Imported existing bcrypt accounts into private application storage on the first successful sign-in.
+
+## 1.2.0 — 7 December 2026
+
+- Added an application sign-in page and Sign out controls.
+- Required a signed-in session for attendance pages, file operations and workbook downloads.
+- Reused the existing Laragon bcrypt account file.
+
+## 1.1.0 — 7 December 2026
+
+- Moved the PHP entry points and browser assets into a dedicated `app/public/` document root.
+- Added a Laragon HTTPS virtual host with operator sign-in and the existing win-acme HTTP challenge path.
+- Updated the installer and release package for Laragon deployment and local XAMPP upgrades.
+
 ## 1.0.2 — 22 November 2026
 
 - Applied the organized source layout to the original attendance php Git working folder.

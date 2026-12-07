@@ -22,9 +22,14 @@ function workspaceRequire(bool $json = false): string
 {
     try {
         $key = workspaceKey();
-        if ($key !== null) return $key;
+        if ($key !== null) {
+            if (!isset(attendanceWorkspaces()[$key])) {
+                attendanceDeny('Your account does not have access to this workspace.', $json);
+            }
+            return $key;
+        }
         if (!$json && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-            header('Location: index.php', true, 303);
+            header('Location: workspaces.php', true, 303);
             exit;
         }
         throw new InvalidArgumentException('Choose Marketplace or Food before using this page.');
@@ -34,7 +39,7 @@ function workspaceRequire(bool $json = false): string
         header('Content-Type: ' . ($json ? 'application/json' : 'text/html') . '; charset=utf-8');
         echo $json ? json_encode(['error' => $error->getMessage()])
             : '<!doctype html><html lang="en"><meta charset="utf-8"><title>Choose a section</title><p>'
-                . htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8') . '</p><a href="index.php">Choose a section</a></html>';
+                . htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8') . '</p><a href="workspaces.php">Choose a section</a></html>';
         exit;
     }
 }

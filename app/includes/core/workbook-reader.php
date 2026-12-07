@@ -1,6 +1,51 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/storage.php';
+
+const ATTENDANCE_WORKBOOK_CACHE = 'parsed-workbook.json';
+const ATTENDANCE_MAX_WORKBOOK_CACHE_BYTES = 16 * 1024 * 1024;
+
+/** Reuse one parsed workbook per workspace while the library lock is held. */
+function attendanceCachedWorkbook(string $path, string $source): array
+{
+    static $readerHash;
+    $readerHash ??= @hash_file('sha256', __FILE__);
+    $fileHash = @hash_file('sha256', $path);
+    if ($readerHash === false || $fileHash === false) {
+        return readAttendanceWorkbook($path, $source);
+    }
+
+    $cache = dirname($path) . '/' . ATTENDANCE_WORKBOOK_CACHE;
+    $key = $readerHash . ':' . basename($path) . ':' . $fileHash;
+    if (is_file($cache)) {
+        $encoded = @file_get_contents($cache, false, null, 0, ATTENDANCE_MAX_WORKBOOK_CACHE_BYTES + 1);
+        if (is_string($encoded) && strlen($encoded) <= ATTENDANCE_MAX_WORKBOOK_CACHE_BYTES) {
+            $record = json_decode($encoded, true);
+            $data = $record['workbook'] ?? null;
+            if (($record['key'] ?? null) === $key && is_array($data)
+                && is_array($data['headers'] ?? null) && is_array($data['rows'] ?? null)
+                && is_array($data['rowNumbers'] ?? null) && is_array($data['master'] ?? null)
+                && is_string($data['sheet'] ?? null)) {
+                $data['master'] = (object) $data['master'];
+                $data['source'] = $source;
+                return $data;
+            }
+        }
+    }
+
+    $data = readAttendanceWorkbook($path, $source);
+    $encoded = json_encode(['key' => $key, 'workbook' => $data], JSON_INVALID_UTF8_SUBSTITUTE);
+    if (is_string($encoded) && strlen($encoded) <= ATTENDANCE_MAX_WORKBOOK_CACHE_BYTES) {
+        try {
+            attendanceSaveFile($cache, $encoded);
+        } catch (RuntimeException) {
+            // The parsed workbook remains usable if the optional cache cannot be written.
+        }
+    }
+    return $data;
+}
+
 /** Read cached Excel values. Attendance calculations remain in model.mjs. */
 function readAttendanceWorkbook(string $path, string $source): array
 {

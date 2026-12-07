@@ -4,12 +4,19 @@ process.chdir(projectRoot);
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
 import {createRequire} from 'node:module';
-const JSZip=createRequire(import.meta.url)('../app/assets/vendor/jszip.min.js');
+const JSZip=createRequire(import.meta.url)('../app/public/assets/vendor/jszip.min.js');
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'attendance-navigation-'));
 fs.cpSync(appRoot,root,{recursive:true});
 fs.mkdirSync(path.join(root,'storage'),{recursive:true});fs.writeFileSync(path.join(root,'storage','.htaccess'),'Require all denied');
+const php=process.env.PHP_BINARY||'php';
+const password=randomBytes(9).toString('base64url');
+const hash=spawnSync(php,['-r','echo password_hash($argv[1], PASSWORD_BCRYPT, ["cost" => 5]);',password],{encoding:'utf8',windowsHide:true});
+if (hash.error||hash.status!==0) throw Error(hash.error?.message||hash.stderr);
+const accountFile=path.join(root,'storage','accounts.htpasswd');
+fs.writeFileSync(accountFile,'demo:'+hash.stdout+'\n');
 for(const [workspace,id,person] of [['food','a'.repeat(32),'Food Demo Agent'],['marketplace','b'.repeat(32),'Marketplace Demo Agent']]){
  const zip=new JSZip(),ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
  zip.file('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
@@ -22,8 +29,9 @@ for(const [workspace,id,person] of [['food','a'.repeat(32),'Food Demo Agent'],['
  fs.writeFileSync(path.join(directory,'library.json'),JSON.stringify([{id,name:workspace+'-demo.xlsx',size:bytes.length,uploadedAt:new Date().toISOString(),archivedAt:null,sheets:['Attendance']}]));
  fs.writeFileSync(path.join(directory,'selected-workbook.json'),JSON.stringify({id}));
 }
-const server=spawn(process.env.PHP_BINARY||'php',['-S','127.0.0.1:4186','-t',root],{windowsHide:true,stdio:['ignore','ignore','ignore']});
+const server=spawn(php,['-S','127.0.0.1:4186','-t',path.join(root,'public')],{windowsHide:true,stdio:['ignore','ignore','ignore'],env:{...process.env,ATTENDANCE_AUTH_FILE:accountFile}});
 console.log('Navigation UI preview: http://127.0.0.1:4186/');
+console.log('Local preview account: demo / '+password);
 let closing=false;function close(){if(closing)return;closing=true;server.kill();setTimeout(()=>{fs.rmSync(root,{recursive:true,force:true});process.exit(0);},200);}
 process.on('SIGINT',close);process.on('SIGTERM',close);server.on('exit',close);
 await new Promise(()=>{});

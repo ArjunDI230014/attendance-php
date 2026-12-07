@@ -2,4 +2,4 @@ archive/
 backups/
 releases/
 app/storage/
-app/assets/vendor/jszip.min.js
+app/public/assets/vendor/jszip.min.js

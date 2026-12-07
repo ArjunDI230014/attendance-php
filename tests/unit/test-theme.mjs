@@ -11,9 +11,9 @@ for (const scenario of ['animated','reduced','unsupported','blocked-storage','sk
     const doc={documentElement:root,querySelectorAll:()=>[button]};
     if(scenario!=='unsupported')doc.startViewTransition=update=>{transitions++;update();return {ready:scenario==='skipped'?Promise.reject(Error('Skipped')):Promise.resolve(),finished:Promise.resolve(),skipTransition(){}};};
     const context={URL,Math,Promise,location:{href:'http://localhost/attendance_php/files.php?workspace=food'},document:doc,innerWidth:1200,innerHeight:800,matchMedia:()=>({matches:scenario==='reduced'}),localStorage:{getItem(k){if(block)throw Error('Denied');return saved.get(k);},setItem(k,v){if(block)throw Error('Denied');saved.set(k,v);}},window:{addEventListener(){}}};
-    vm.runInNewContext(fs.readFileSync('app/assets/js/theme/theme-init.js','utf8'),context);
+    vm.runInNewContext(fs.readFileSync('app/public/assets/js/theme/theme-init.js','utf8'),context);
     assert.equal(root.dataset.theme,block?'light':'dark');
-    vm.runInNewContext(fs.readFileSync('app/assets/js/theme/theme.mjs','utf8'),context);
+    vm.runInNewContext(fs.readFileSync('app/public/assets/js/theme/theme.mjs','utf8'),context);
     const initial=root.dataset.theme;
     button.events.click();await new Promise(r=>setImmediate(r));
     assert.equal(root.dataset.theme,initial==='dark'?'light':'dark',scenario);

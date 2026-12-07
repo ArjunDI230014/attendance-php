@@ -1,0 +1,50 @@
+.login-main {
+    width: min(100%, 500px);
+    margin: auto;
+    padding: 40px 20px;
+}
+
+.login-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 16px 44px rgba(25, 52, 59, .08);
+    padding: clamp(24px, 6vw, 42px);
+}
+
+.login-card h1 {
+    font-size: clamp(30px, 6vw, 40px);
+    margin-bottom: 8px;
+}
+
+.login-form {
+    display: grid;
+    gap: 18px;
+    margin-top: 28px;
+}
+
+.login-form label {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.login-form :is(input, button) {
+    min-height: 44px;
+    font-size: 16px;
+}
+
+.login-form label input {
+    margin-top: 7px;
+}
+
+.login-form button {
+    margin-top: 4px;
+}
+
+.login-error {
+    color: var(--red);
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    margin-top: 20px;
+    padding: 10px 12px;
+}

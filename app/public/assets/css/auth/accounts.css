@@ -1,0 +1,95 @@
+.account-main {
+    width: min(100%, 1080px);
+    padding: clamp(24px, 5vw, 60px) 20px;
+}
+
+.account-heading,
+.account-record summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.account-heading p,
+.account-panel > p {
+    margin-top: 6px;
+}
+
+.account-grid {
+    display: grid;
+    grid-template-columns: minmax(290px, 2fr) minmax(0, 3fr);
+    gap: 18px;
+    align-items: start;
+    margin-top: 20px;
+}
+
+.account-form,
+.account-list {
+    display: grid;
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.account-form label {
+    font-weight: 600;
+}
+
+.account-field-error {
+    display: block;
+    color: var(--red);
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+.account-form :is(input:not([type="checkbox"]), select) {
+    min-height: 40px;
+}
+
+.account-workspaces,
+.account-record {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px;
+    margin: 0;
+}
+
+.account-workspaces label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.account-workspaces input {
+    display: inline-block;
+    width: auto;
+    margin: 0;
+}
+
+.account-record summary {
+    cursor: pointer;
+}
+
+.account-record summary span {
+    color: var(--muted);
+}
+
+.account-notice {
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    color: var(--green);
+    margin-top: 14px;
+    padding: 10px 12px;
+}
+
+.account-notice.is-error {
+    color: var(--red);
+}
+
+@media (max-width: 680px) {
+    .account-grid {
+        grid-template-columns: 1fr;
+    }
+}
