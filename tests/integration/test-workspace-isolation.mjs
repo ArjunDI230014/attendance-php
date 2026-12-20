@@ -91,6 +91,7 @@ try{
  const login=await request('login.php');
  assert.match(login.text,/autocomplete="current-password"/);
  assert.equal((await request('assets/css/auth/login.css')).status,200);
+ for(const asset of ['css/auth/accounts.css','js/auth/accounts.mjs','js/auth/login.mjs','js/auth/password-toggle.mjs'])assert.equal((await request('assets/'+asset)).status,200,asset);
  assert.equal((await signIn('invalid')).status,403);
  assert.equal((await signIn(authToken(login),'wrong-password')).status,401);
  assert.equal((await signIn(authToken(login),password.toUpperCase())).status,401);
@@ -212,7 +213,10 @@ try{
  const accountState=JSON.parse(fs.readFileSync(path.join(root,'storage','accounts.json'),'utf8'));
  assert.equal(accountState.operator.role,'admin');
  assert.equal((await saveAccount('invalid',{action:'create',username:'food-reader',role:'viewer',password:rolePassword},['food'])).status,403);
- assert.equal((await saveAccount(adminCsrf,{action:'create',username:'food-reader',role:'viewer',password:rolePassword})).status,422);
+ const incomplete=await saveAccount(adminCsrf,{action:'create',username:'food-reader',role:'viewer',password:rolePassword});
+ assert.equal(incomplete.status,422);
+ assert.match(incomplete.text,/id="account-create"[^>]* open>[\s\S]*Choose at least one workspace\.[\s\S]*name="username" value="food-reader"/,'Keep the form open with its values after an error');
+ assert.ok(!incomplete.text.includes(rolePassword),'Never send a submitted password back');
  assert.equal((await saveAccount(adminCsrf,{action:'create',username:'food-reader',role:'viewer',password:rolePassword},['food'])).status,303);
  const sameName=await saveAccount(adminCsrf,{action:'create',username:'food-reader',role:'viewer',password:rolePassword},['food']);
  assert.equal(sameName.status,422);
@@ -223,7 +227,13 @@ try{
  assert.match(duplicate.text,/id="username-error" role="alert">This username has been taken\./);
  assert.ok(!duplicate.text.includes(rolePassword));
  assert.equal((await saveAccount(adminCsrf,{action:'create',username:'market-editor',role:'editor',password:rolePassword},['marketplace'])).status,303);
- assert.equal((await saveAccount(adminCsrf,{action:'update',username:'operator',role:'viewer',status:'disabled'},['food'])).status,422);
+ const ownChange=await saveAccount(adminCsrf,{action:'update',username:'operator',role:'viewer',status:'disabled'},['food']);
+ assert.equal(ownChange.status,422);
+ assert.match(ownChange.text,/id="account-edit"[^>]* open data-own>[\s\S]*Ask another Admin to change your role/);
+ assert.match((await request('accounts.php?edit=market-editor')).text,/id="account-edit"[^>]* open>[\s\S]*<p id="edit-username">market-editor<\/p>/);
+ assert.doesNotMatch((await request('accounts.php?edit=missing')).text,/<dialog[^>]* open/);
+ assert.equal((await saveAccount(adminCsrf,{action:'update',username:'missing',role:'viewer'},['food'])).status,422);
+ for(const bad of [{role:['admin']},{username:['x']}]){const body=new URLSearchParams({csrf:adminCsrf,action:'create',password:rolePassword});for(const [k,v] of Object.entries(bad))body.append(k+'[]',v[0]);assert.equal((await request('accounts.php',{method:'POST',body})).status,422);}
  assert.equal((await saveAccount(adminCsrf,{action:'create',username:'second-admin',role:'admin',password:rolePassword})).status,303);
 
  cookie='';

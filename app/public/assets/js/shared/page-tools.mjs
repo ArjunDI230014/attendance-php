@@ -22,18 +22,8 @@ let pressedBackdrop = false;
 document.addEventListener('pointerdown', event => { pressedBackdrop = onBackdrop(event); });
 document.addEventListener('click', event => {
     if (pressedBackdrop && onBackdrop(event)) event.target.close();
-    const toggle = event.target.closest('[data-toggle-password]');
-    if (!toggle) return;
-    const input = document.getElementById(toggle.dataset.togglePassword);
-    const show = input.type === 'password';
-    input.type = show ? 'text' : 'password';
-    toggle.textContent = show ? 'Hide password' : 'Show password';
-    input.focus();
 });
 
 document.addEventListener('change', event => {
     if (event.target.matches('select[data-auto-submit]')) event.target.form.requestSubmit();
 });
-
-// The button only appears when this script is available to handle it.
-for (const toggle of document.querySelectorAll('[data-toggle-password]')) toggle.hidden = false;

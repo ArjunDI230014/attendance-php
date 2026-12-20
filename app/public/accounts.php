@@ -28,7 +28,18 @@ unset($_SESSION['attendance_accounts_notice']);
 session_write_close();
 $error = null;
 $usernameError = null;
-$createAccount = ['username' => '', 'role' => 'viewer', 'workspaces' => []];
+// The form to keep open, with the values to show in it. Passwords are never sent back.
+$form = null;
+$submittedForm = static function (array $values): array {
+    $workspaces = is_array($values['workspaces'] ?? null) ? $values['workspaces'] : [];
+    return [
+        'mode' => ($values['action'] ?? null) === 'update' ? 'update' : 'create',
+        'username' => is_string($values['username'] ?? null) ? trim($values['username']) : '',
+        'role' => is_string($values['role'] ?? null) && isset(ATTENDANCE_ROLES[$values['role']]) ? $values['role'] : 'viewer',
+        'workspaces' => array_values(array_intersect(array_keys(ATTENDANCE_WORKSPACES), array_filter($workspaces, 'is_string'))),
+        'status' => ($values['status'] ?? null) === 'disabled' ? 'disabled' : 'active',
+    ];
+};
 
 if ($method === 'POST') {
     $submittedToken = $_POST['csrf'] ?? null;
@@ -51,18 +62,16 @@ if ($method === 'POST') {
     } catch (AttendanceUsernameTaken $exception) {
         http_response_code(422);
         $usernameError = $exception->getMessage();
-        $createAccount = [
-            'username' => trim($_POST['username']),
-            'role' => $_POST['role'],
-            'workspaces' => $_POST['workspaces'] ?? [],
-        ];
+        $form = $submittedForm($_POST);
     } catch (InvalidArgumentException $exception) {
         http_response_code(422);
         $error = $exception->getMessage();
+        $form = $submittedForm($_POST);
     } catch (Throwable $exception) {
         http_response_code(503);
         error_log('Attendance accounts: ' . $exception->getMessage());
         $error = 'Account changes could not be saved. Please try again.';
+        $form = $submittedForm($_POST);
     }
 }
 
@@ -75,4 +84,15 @@ try {
     $error = 'The account list is unavailable. Please try again.';
     $accounts = [];
 }
+// These links also work when the browser cannot run the page script.
+if ($method !== 'POST' && is_string($_GET['edit'] ?? null) && isset($accounts[$_GET['edit']])) {
+    $account = $accounts[$_GET['edit']];
+    $form = [
+        'mode' => 'update', 'username' => $_GET['edit'], 'role' => $account['role'],
+        'workspaces' => $account['workspaces'], 'status' => $account['enabled'] ? 'active' : 'disabled',
+    ];
+} elseif ($method !== 'POST' && isset($_GET['create'])) {
+    $form = $submittedForm(['action' => 'create']);
+}
+if (($form['mode'] ?? null) === 'update' && !isset($accounts[$form['username']])) $form = null;
 require __DIR__ . '/../views/accounts.php';

@@ -1,5 +1,17 @@
 # Change log
 
+## 1.5.0 — 20 December 2026
+
+- Rebuilt Accounts as a searchable user list with role and status filters, and moved creating and editing into dialogs.
+- Kept the form open with its values when an account change is rejected, and explained why Admins cannot change their own role or status.
+- Added password generation and copying, role descriptions, and checks for a missing workspace before saving.
+- Added a guide to roles, workspace access, password resets and disabled accounts.
+
+## 1.4.1 — 20 December 2026
+
+- Redesigned the sign-in page with a brand panel, larger fields and a phone layout.
+- Added a Show button inside the password field, a Caps Lock notice, sign-in progress, and guidance for forgotten passwords.
+
 ## 1.4.0 — 20 December 2026
 
 - Kept filters, search and sorting when moving between Overview and Staff attendance in the same browser tab. They stay separate for each account, workspace and workbook.

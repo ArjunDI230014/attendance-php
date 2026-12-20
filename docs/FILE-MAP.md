@@ -29,6 +29,9 @@ Apache serves these PHP files from `app/public/` at their original URLs.
 | Account verification, sessions and sign-in limits | `app/includes/core/auth.php` |
 | Account migration, roles and private account storage | `app/includes/core/accounts.php` |
 | Sign-in markup and styles | `app/views/login.php`, `app/public/assets/css/auth/login.css` |
+| Accounts page, guide and dialogs | `app/views/accounts.php`, `app/public/assets/css/auth/accounts.css`, `app/public/assets/js/auth/accounts.mjs` |
+| Show/Hide password button | `app/public/assets/js/auth/password-toggle.mjs` |
+| Show password, Caps Lock notice and sign-in progress | `app/public/assets/js/auth/login.mjs` |
 | Overview and staff HTML | `app/views/dashboard.html` |
 | Dashboard page state and workbook bootstrap | `app/includes/pages/dashboard-page.php` |
 | File list, archive list and popup markup | `app/includes/pages/file-page.php` |
@@ -52,7 +55,7 @@ Apache serves these PHP files from `app/public/` at their original URLs.
 | Page layout, upload panel and workspace cards | `app/public/assets/css/shared/pages.css` |
 | File tables and popup styles | `app/public/assets/css/files/file-library.css` |
 | Shared cards, filter labels, messages and readability styles | `app/public/assets/css/shared/components.css` |
-| Search shortcut, backdrop close, show password and automatic sorting | `app/public/assets/js/shared/page-tools.mjs` |
+| Search shortcut, backdrop close and automatic sorting | `app/public/assets/js/shared/page-tools.mjs` |
 | Staff profile styles | `app/public/assets/css/dashboard/agent-details.css` |
 | Initial page mounting | `app/public/assets/js/dashboard/dashboard-entry.mjs`, `app/public/assets/js/files/file-page-entry.mjs` |
 | Deployment and old-file retirement | `scripts/Install Attendance PHP.ps1` |
