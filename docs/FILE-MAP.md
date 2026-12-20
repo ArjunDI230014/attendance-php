@@ -51,6 +51,8 @@ Apache serves these PHP files from `app/public/` at their original URLs.
 | Base layout and dashboard styles | `app/public/assets/css/shared/styles.css` |
 | Page layout, upload panel and workspace cards | `app/public/assets/css/shared/pages.css` |
 | File tables and popup styles | `app/public/assets/css/files/file-library.css` |
+| Shared cards, filter labels, messages and readability styles | `app/public/assets/css/shared/components.css` |
+| Search shortcut, backdrop close, show password and automatic sorting | `app/public/assets/js/shared/page-tools.mjs` |
 | Staff profile styles | `app/public/assets/css/dashboard/agent-details.css` |
 | Initial page mounting | `app/public/assets/js/dashboard/dashboard-entry.mjs`, `app/public/assets/js/files/file-page-entry.mjs` |
 | Deployment and old-file retirement | `scripts/Install Attendance PHP.ps1` |

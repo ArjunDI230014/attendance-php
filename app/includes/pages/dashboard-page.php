@@ -53,7 +53,7 @@ if ($raw !== null) {
     $controls = '<div class="selected-workbook-actions"><span>Selected workbook: <strong>' . pageEscape($raw['source']) . '</strong></span>';
     if ($canEdit) $controls .= pageAction('unload', '', 'Clear dashboard', $token) . '<a class="text-button" href="files.php">Change workbook</a>';
     $controls .= '</div>';
-    $html = str_replace('<div id="message"', $controls . '<div id="message"', $html);
+    $html = str_replace('<span id="coverage"></span>', '<span id="coverage"></span>' . $controls, $html);
 }
 $html = str_replace('href="upload-workbook.php"', 'href="' . pageEscape(workspaceUrl('files.php')) . '#upload-workbook"', $html);
 $html = str_replace('href="files.php"', 'href="' . pageEscape(workspaceUrl('files.php')) . '"', $html);

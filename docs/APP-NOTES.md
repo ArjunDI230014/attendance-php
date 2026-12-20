@@ -22,4 +22,6 @@ Attendance calculations use saved Excel values. Workbooks require Date, Name, Re
 
 Staff profiles show counted leave, source reasons, monthly breakdowns and excluded source records. Filters and CSV exports follow the selected scope. Attendance category matches workbook counts, including partial days. When a category is selected, the trend shows monthly totals in day equivalents or late logs. All on the chart restores the workbook date range and keeps the other filters, including attendance category. The shrinkage target stays in the current browser.
 
+Filters, search and sorting carry between Overview and Staff attendance until the browser tab closes. They are stored separately for each account, workspace and workbook. Latest 7 days and Latest 30 days count back from the latest recorded date in the workbook. Selecting a month compares the rate cards with the previous recorded month; shrinkage comparisons are hidden when one month uses a published schedule and the other does not.
+
 For setup, deployment and recovery, see [HANDOVER.md](HANDOVER.md). For exact code locations, see [FILE-MAP.md](FILE-MAP.md).

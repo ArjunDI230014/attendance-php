@@ -7,6 +7,8 @@ const status = document.getElementById('upload-status');
 let busy = false;
 let disposed = false;
 let activeController;
+const lifetime = new AbortController();
+const isFileDrag = event => [...(event.dataTransfer?.types ?? [])].includes('Files');
 
 function showStatus(message, error = false) {
     status.textContent = message;
@@ -60,5 +62,25 @@ form.addEventListener('submit', event => { event.preventDefault(); submitUpload(
 button.addEventListener('click', event => { event.preventDefault(); submitUpload(); });
 mode.addEventListener('change', () => { button.textContent = mode.value === 'save' ? 'Upload workbook' : 'Upload & open workbook'; });
 
-return ()=>{disposed=true;activeController?.abort();};
+// A file dropped outside the form must not replace the page.
+window.addEventListener('dragover', event => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    const accepts = form.contains(event.target) && !busy;
+    event.dataTransfer.dropEffect = accepts ? 'copy' : 'none';
+    form.classList.toggle('is-dragging', accepts);
+}, {signal: lifetime.signal});
+window.addEventListener('dragleave', event => { if (!event.relatedTarget) form.classList.remove('is-dragging'); }, {signal: lifetime.signal});
+window.addEventListener('drop', event => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    form.classList.remove('is-dragging');
+    if (busy || !form.contains(event.target)) return;
+    const {files} = event.dataTransfer;
+    if (files.length !== 1) { showStatus('Drop one workbook at a time.', true); return; }
+    input.files = files;
+    submitUpload();
+}, {signal: lifetime.signal});
+
+return ()=>{disposed=true;lifetime.abort();activeController?.abort();};
 }

@@ -1,18 +1,21 @@
 import {projectRoot} from '../helpers/paths.mjs';
 process.chdir(projectRoot);
 import assert from 'node:assert/strict';
-const saved=new Map();let elements,pageListeners;
+const saved=new Map(),tab=new Map();let elements,pageListeners;
 class Element{
  constructor(id){this.id=id;this.value='';this.innerHTML='';this.textContent='';this.options=[];this.dataset={};this.attributes={};this.listeners={};this.classList={toggle(){}};}
  addEventListener(type,fn){this.listeners[type]=fn;}dispatchEvent(event){this.listeners[event.type]?.(event);}add(option){this.options.push(option);}prepend(){}setAttribute(name,value){this.attributes[name]=value;}close(){}showModal(){}
 }
 globalThis.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
+// Each tab starts without remembered filters unless a test navigates between pages.
+Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{getItem:k=>tab.get(k)??null,setItem:(k,v)=>tab.set(k,v)}});
 globalThis.Option=class{constructor(text,value){this.text=text;this.value=value;}};
 globalThis.location={href:'http://localhost/attendance_php/people.php',hash:'',assign(url){this.last=url;},replace(url){this.last=url;}};
-async function open(workspace,account='',canEdit=true,page='people',workbook=null,shrinkageReport=null){
+async function open(workspace,account='',canEdit=true,page='people',workbook=null,shrinkageReport=null,keepTab=false){
+ if(!keepTab)tab.clear();
  elements=new Map();pageListeners={};globalThis.document={getElementById(id){if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id);},createElement:id=>new Element(id),querySelectorAll:()=>[],addEventListener(type,fn){pageListeners[type]=fn;},body:{dataset:{}}};
  globalThis.window={SFSN_WORKSPACE:workspace,SFSN_PAGE:page,SFSN_ACCOUNT_SCOPE:account,SFSN_CAN_EDIT:canEdit,SFSN_WORKBOOK:workbook,SFSN_SHRINKAGE_REPORT:shrinkageReport,addEventListener(){},scrollTo(){}};
- const el=id=>document.getElementById(id);el('basis').value='work';el('productive').value='100';
+ const el=id=>document.getElementById(id);el('basis').value='work';el('productive').value='100';for(const id of ['month','team','lead','status'])el(id).options=[new Option('All','')];
  const {initializeDashboard}=await import(`../../app/public/assets/js/dashboard/app.mjs?workspace=${workspace}&run=${Math.random()}`);initializeDashboard();
  return el;
 }
@@ -132,6 +135,35 @@ selectCategory('worked');
 assert.match(table(),/Planned Agent/,'Keep mixed work and leave days that include work');
 assert.match(table(),/Worked Agent/);
 assert.doesNotMatch(table(),/Off Agent/);
+// Overview and Staff attendance share filters within one browser tab.
+el=await open('food','',true,'overview',sample);
+assert.equal(el('reset').disabled,true);
+clickMonth('2026-02');
+el('team').value='Chat';
+el('team').dispatchEvent(new Event('change'));
+assert.match(el('active-filters').innerHTML,/data-clear="month"[\s\S]*Feb 26[\s\S]*data-clear="team"[\s\S]*Chat/);
+assert.match(el('kpis').innerHTML,/100\.00 pts vs Jan 26/);
+assert.match(el('team-chart').innerHTML,/data-team="Chat" aria-pressed="true"/);
+el=await open('food','',true,'people',sample,null,true);
+assert.equal(el('team').value,'Chat');
+assert.equal(el('month').value,'2026-02');
+assert.equal(el('end').value,'2026-02-28');
+assert.match(el('scope').textContent,/1 staff · 1 measured staff-days · 1 Feb 2026 to 28 Feb 2026/);
+el=await open('food','another-editor',true,'people',sample,null,true);
+assert.equal(el('team').value,'','Filters must not carry over to another account');
+el=await open('marketplace','',true,'people',sample,null,true);
+assert.equal(el('team').value,'','Filters must not carry over to another workspace');
+el=await open('food','',true,'people',{...sample,source:'Replacement'},null,true);
+assert.equal(el('team').value,'','A different workbook starts without filters');
+assert.equal(el('end').value,'2026-03-14');
+// Quick ranges count back from the latest recorded date.
+el=await open('food','',true,'overview',sample);
+pageListeners.click({target:{closest:()=>({dataset:{range:'30'},hasAttribute:()=>false})}});
+assert.equal(el('start').value,'2026-02-13');
+assert.equal(el('end').value,'2026-03-14');
+assert.equal(el('range-30').attributes['aria-pressed'],'true');
+assert.equal(el('range-7').attributes['aria-pressed'],'false');
+
 // Daily Scheduled (worked), Planned and Unplanned counts from the Dec 1–15 comparison.
 const decemberCounts=[
  [13,0,0], [15,0,0], [16,0,0], [14,0,2], [11,1,2],
@@ -226,6 +258,7 @@ assert.doesNotMatch(kpis(),/Schedule report/);
 console.log('PASS: shrinkage targets stay separate across workspaces and accounts, and Viewers cannot edit them.');
 console.log('PASS: months remain selectable and All restores the workbook date range while keeping other filters.');
 console.log('PASS: attendance categories filter the register and chart, preserve partial days, and clear with Reset filters.');
+console.log('PASS: filters persist between pages in a tab, stay within the account, workspace and workbook, and quick ranges follow the latest record.');
 console.log('PASS: work-opportunity shrinkage averages the daily rates for the Dec 1–15 comparison and includes recorded Others.');
 console.log('PASS: shrinkage recovers confirmed count categories and includes pending shifts without inflating attendance.');
 console.log('PASS: the published schedule supplies shrinkage for its report scope while attendance and status subsets use detail records.');

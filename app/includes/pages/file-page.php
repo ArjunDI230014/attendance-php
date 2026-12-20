@@ -38,8 +38,8 @@ $activeCount = count(array_filter($all, fn($file) => $file['archivedAt'] === nul
 <section class="panel">
     <div class="panel-head"><div><h2><?= $archived ? 'Archived workbooks' : 'Active workbooks' ?></h2><?php if ($canEdit): ?><p><?= $archived ? 'Restore a file to use it again.' : 'Choose a workbook to display its attendance records.' ?></p><?php endif ?></div><?php if ($archived && $canEdit): ?><a class="button primary" href="<?= pageEscape(workspaceUrl('files.php')) ?>#upload-workbook">↥ Upload workbook</a><?php endif ?></div>
     <form method="get" class="library-toolbar"><?= workspaceField() ?>
-        <label class="native-search">Search file names<input type="search" name="q" value="<?= pageEscape($query) ?>" placeholder="Search workbooks…"></label>
-        <label>Sort by<select name="sort"><?php foreach (['newest' => 'Newest first', 'oldest' => 'Oldest first', 'name' => 'File name', 'size' => 'Largest first'] as $value => $label): ?><option value="<?= $value ?>" <?= $value === $sort ? 'selected' : '' ?>><?= $label ?></option><?php endforeach ?></select></label>
+        <label class="native-search">Search file names<input type="search" name="q" value="<?= pageEscape($query) ?>" placeholder="Search workbooks…" aria-keyshortcuts="/"></label>
+        <label>Sort by<select name="sort" data-auto-submit><?php foreach (['newest' => 'Newest first', 'oldest' => 'Oldest first', 'name' => 'File name', 'size' => 'Largest first'] as $value => $label): ?><option value="<?= $value ?>" <?= $value === $sort ? 'selected' : '' ?>><?= $label ?></option><?php endforeach ?></select></label>
         <button class="button secondary" type="submit">Search</button><a class="text-button" href="<?= pageEscape(workspaceUrl($archived ? 'archive.php' : 'files.php')) ?>">Reset</a>
     </form>
     <p class="library-count"><?= count($files) ?> <?= count($files) === 1 ? 'workbook' : 'workbooks' ?></p>
@@ -48,10 +48,10 @@ $activeCount = count(array_filter($all, fn($file) => $file['archivedAt'] === nul
     <?php else: ?>
         <div class="table-wrap native-files"><table><thead><tr><th>Workbook</th><th>Size / sheets</th><th>Uploaded</th><?php if ($canEdit): ?><th>Actions</th><?php endif ?></tr></thead><tbody>
         <?php foreach ($files as $file): $id = $file['id']; $return = $archived ? 'archive' : 'files'; ?>
-            <tr><td class="library-file-name"><div><span class="excel-icon" aria-hidden="true">X</span><div><strong><?= pageEscape($file['name']) ?></strong><small><?= pageEscape(implode(' · ', $file['sheets'])) ?></small><?php if ($selected === $id && !$archived): ?><span class="pill clear">Selected in dashboard</span><?php endif ?></div></div></td>
-            <td><?= pageEscape(pageBytes($file['size'])) ?><small><?= count($file['sheets']) ?> worksheets</small></td><td><?= pageEscape(pageDate($file['uploadedAt'])) ?><?php if ($archived): ?><small>Archived <?= pageEscape(pageDate($file['archivedAt'])) ?></small><?php endif ?></td>
+            <tr<?= $selected === $id && !$archived ? ' class="is-selected"' : '' ?>><td class="library-file-name"><div><span class="excel-icon" aria-hidden="true">X</span><div><strong><?= pageEscape($file['name']) ?></strong><small><?= pageEscape(implode(' · ', $file['sheets'])) ?></small><?php if ($selected === $id && !$archived): ?><span class="pill clear">Selected in dashboard</span><?php endif ?></div></div></td>
+            <td><?= pageEscape(pageBytes($file['size'])) ?><small><?= count($file['sheets']) ?> <?= count($file['sheets']) === 1 ? 'worksheet' : 'worksheets' ?></small></td><td><?= pageEscape(pageDate($file['uploadedAt'])) ?><?php if ($archived): ?><small>Archived <?= pageEscape(pageDate($file['archivedAt'])) ?></small><?php endif ?></td>
             <?php if ($canEdit): ?><td><div class="library-row-actions">
-                <?php if (!$archived) echo pageAction('use', $id, 'Use in dashboard', $token, $return, 'button secondary'); ?>
+                <?php if (!$archived && $selected === $id): ?><a class="button primary" href="<?= pageEscape(workspaceUrl('overview.php')) ?>">Open dashboard</a><?php elseif (!$archived): echo pageAction('use', $id, 'Use in dashboard', $token, $return, 'button secondary'); endif ?>
                 <a class="text-button" href="<?= pageEscape(workspaceUrl('file-library.php?action=download&id=' . $id)) ?>">Download</a>
                 <a class="text-button" href="<?= pageEscape(workspaceUrl('edit-workbook.php?id=' . $id . '&action=rename')) ?>" data-workbook-dialog="rename" data-id="<?= pageEscape($id) ?>" data-name="<?= pageEscape($file['name']) ?>">Rename</a>
                 <?= pageAction($archived ? 'restore' : 'archive', $id, $archived ? 'Restore' : 'Archive', $token, $return) ?>

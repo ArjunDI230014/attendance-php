@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 function themeAssets(): string
 {
-    return '<script src="assets/js/theme/theme-init.js"></script><link rel="stylesheet" href="assets/css/theme/theme.css"><link rel="stylesheet" href="assets/css/navigation/page-loading.css"><script type="module" src="assets/js/theme/theme.mjs"></script><script type="module" src="assets/js/navigation/page-loading.mjs"></script>';
+    return '<script src="assets/js/theme/theme-init.js"></script><link rel="stylesheet" href="assets/css/theme/theme.css"><link rel="stylesheet" href="assets/css/shared/components.css"><link rel="stylesheet" href="assets/css/navigation/page-loading.css"><script type="module" src="assets/js/theme/theme.mjs"></script><script type="module" src="assets/js/shared/page-tools.mjs"></script><script type="module" src="assets/js/navigation/page-loading.mjs"></script>';
 }
 
 function themeButton(): string

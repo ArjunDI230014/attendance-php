@@ -26,11 +26,14 @@
                 <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="next" value="<?= htmlspecialchars($next, ENT_QUOTES, 'UTF-8') ?>">
                 <label for="username">Username
-                    <input id="username" name="username" value="<?= htmlspecialchars($username, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="255" required>
+                    <input id="username" name="username" value="<?= htmlspecialchars($username, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?= $username === '' ? 'autofocus' : '' ?> autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="255" required>
                 </label>
-                <label for="password">Password
-                    <input id="password" type="password" name="password" autocomplete="current-password" required>
-                </label>
+                <div class="password-field">
+                    <label for="password">Password
+                        <input id="password" type="password" name="password" <?= $username === '' ? '' : 'autofocus' ?> autocomplete="current-password" required>
+                    </label>
+                    <button type="button" class="text-button" data-toggle-password="password" hidden>Show password</button>
+                </div>
                 <button class="button primary" type="submit">Sign in</button>
             </form>
             <?php endif ?>

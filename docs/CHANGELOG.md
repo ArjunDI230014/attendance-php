@@ -1,5 +1,16 @@
 # Change log
 
+## 1.4.0 — 20 December 2026
+
+- Kept filters, search and sorting when moving between Overview and Staff attendance in the same browser tab. They stay separate for each account, workspace and workbook.
+- Added removable filter labels, Latest 7 days and Latest 30 days buttons, and a collapsible filter panel on phones.
+- Linked each metric card to a matching staff ranking, and added a comparison with the previous recorded month when a month is selected.
+- Kept the other teams visible in Team comparison after selecting a team.
+- Added a Shrinkage column, rate bars, and fixed headings and names to the staff register.
+- Added drag-and-drop upload, automatic sorting in Excel files, and an Open dashboard button for the selected workbook.
+- Added Show password on sign-in, a / shortcut for search, a skip link, and confirmation messages after exports and target changes.
+- Improved small-text size and contrast, chart axis values, and card and button styling in both themes.
+
 ## 1.3.10 — 15 December 2026
 
 - Added a Laragon deployment option that includes the published Food shrinkage totals and recognizes matching attendance worksheets across installations.

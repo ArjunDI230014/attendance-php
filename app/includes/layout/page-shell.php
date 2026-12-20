@@ -35,10 +35,10 @@ function pageStart(string $active, string $title, string $subtitle): void
     header('X-Content-Type-Options: nosniff');
     $flash = libraryFlash();
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        . '<title>' . pageEscape($title) . ' · ' . workspaceLabel() . ' · SummitNext Attendance</title><link rel="stylesheet" href="assets/css/shared/styles.css"><link rel="stylesheet" href="assets/css/files/file-library.css"><link rel="stylesheet" href="assets/css/shared/pages.css">' . themeAssets() . '</head><body>'
+        . '<title>' . pageEscape($title) . ' · ' . workspaceLabel() . ' · SummitNext Attendance</title><link rel="stylesheet" href="assets/css/shared/styles.css"><link rel="stylesheet" href="assets/css/files/file-library.css"><link rel="stylesheet" href="assets/css/shared/pages.css">' . themeAssets() . '</head><body><a class="skip-link" href="#main-content">Skip to content</a>'
         . '<aside class="sidebar"><a class="brand" href="index.php"><span class="brand-icon">s.</span><span>SummitNext<small>OPERATIONS INTELLIGENCE</small></span></a><div class="nav-label">WORKSPACE</div>'
         . pageNavigation($active) . '<div class="side-bottom"><div class="live-dot"></div> Workbook library<p>Analyse attendance.<br>Plan your next move.</p><small>Private attendance information</small></div></aside>'
-        . '<div class="shell"><header class="topbar"><div>Operations <span>/</span> <b>' . workspaceLabel() . ' attendance</b></div><div class="top-right">' . themeButton() . attendanceAccountControls() . '</div></header><main>'
+        . '<div class="shell"><header class="topbar"><div>Operations <span>/</span> <b>' . workspaceLabel() . ' attendance</b></div><div class="top-right">' . themeButton() . attendanceAccountControls() . '</div></header><main id="main-content" tabindex="-1">'
         . '<div class="heading"><div><div class="eyebrow">' . workspaceLabel() . ' / WORKFORCE PERFORMANCE</div><h1>' . pageEscape($title) . '</h1><p>' . pageEscape($subtitle) . '</p></div></div>';
     if ($flash) pageNotice($flash['message'], $flash['error']);
 }
