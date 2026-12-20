@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../layout/page-shell.php';
+require_once __DIR__ . '/../core/shrinkage-report.php';
 if (extension_loaded('zlib') && ini_get('output_handler') === '' && (int) ini_get('zlib.output_compression') === 0) {
     ini_set('zlib.output_compression', '1');
 }
@@ -15,12 +16,16 @@ $canEdit = attendanceCanEditWorkbooks();
 $principal = attendancePrincipal();
 $accountScope = $principal['legacyBrowser'] ? '' : hash('sha256', $principal['username']);
 $raw = null;
+$shrinkageReport = null;
 $loadError = null;
 $selected = libraryActive();
 if ($selected !== null) {
     $result = libraryRequest('GET', 'workbook', ['id' => $selected]);
     if ($result['status'] === 200) {
         $raw = $result['body']['workbook'];
+        if ($dashboardPage === 'overview') {
+            $shrinkageReport = attendanceShrinkageReport($workspace, $selected, $raw);
+        }
     } else {
         if ($canEdit && in_array($result['status'], [404, 409], true)) librarySelect(null);
         $loadError = $result['body']['error'];
@@ -58,6 +63,7 @@ $html = str_replace('<title>SummitNext · Attendance Operations</title>', '<titl
 $jsonFlags = JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 $dashboardState = [
     'SFSN_PAGE' => $dashboardPage, 'SFSN_WORKSPACE' => $workspace, 'SFSN_WORKBOOK' => $raw,
+    'SFSN_SHRINKAGE_REPORT' => $shrinkageReport,
     'SFSN_LOAD_ERROR' => $loadError, 'SFSN_CAN_EDIT' => $canEdit, 'SFSN_ACCOUNT_SCOPE' => $accountScope,
 ];
 $bootstrap = '<script type="application/json" id="dashboard-state">' . json_encode($dashboardState, $jsonFlags) . '</script>';

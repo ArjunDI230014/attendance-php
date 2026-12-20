@@ -10,7 +10,7 @@ The [Apache configuration](../deploy/apache/snt-attendance.conf) serves `snt-att
 
 ## Extract the Laragon deployment ZIP
 
-Extract `SummitNext-Attendance-Laragon-1.3.8.zip` into `C:\laragon\apps`. The archive contains the `SummitNext-Attendance` folder. After extraction, the home page file should be at `C:\laragon\apps\SummitNext-Attendance\public\index.php`.
+Extract the versioned `SummitNext-Attendance-Laragon` ZIP into `C:\laragon\apps`. The archive contains the `SummitNext-Attendance` folder. After extraction, the home page file should be at `C:\laragon\apps\SummitNext-Attendance\public\index.php`.
 
 For a server already running the supplied virtual host, open the HTTPS site after extraction and sign in with your existing operator account. Open **Accounts** on the workspace selection page to add users. Use the storage migration below if your existing libraries are in the previous installation.
 

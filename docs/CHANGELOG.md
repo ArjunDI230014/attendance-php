@@ -1,5 +1,14 @@
 # Change log
 
+## 1.3.10 — 15 December 2026
+
+- Added a Laragon deployment option that includes the published Food shrinkage totals and recognizes matching attendance worksheets across installations.
+
+## 1.3.9 — 15 December 2026
+
+- Updated work-opportunity shrinkage to average daily rates, account for pending scheduled shifts and include recorded Others counts in the rate base.
+- Added support for published daily schedule totals when a report matches the selected workbook, team and date range.
+
 ## 1.3.8 — 7 December 2026
 
 - Matched dropdowns and date fields to the light and dark themes and aligned search, navigation, theme and dialog icons.

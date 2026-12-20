@@ -23,7 +23,11 @@ Each library entry records `id`, `name`, `size`, `uploadedAt`, `archivedAt` and 
 
 Each workspace can keep one derived `parsed-workbook.json` cache in its private storage directory. The server checks the workbook contents and parser version before reusing it. The cache is rebuilt on demand, and permanent workbook deletion removes it.
 
+An optional `shrinkage-report.json` can provide published daily totals. It identifies the selected attendance workbook by `workbookId`, gives the report `source` and exact `team` label, and lists `days` with ISO `date` and numeric `scheduled`, `planned`, `unplanned` and `other` counts. The dashboard uses it for work-opportunity shrinkage when the report covers the selected date range for that team across all statuses, leads and attendance categories. Staff attendance and exports use the attendance records.
+
 The source folder `app/storage/` ships only its access rule. The installer excludes runtime files from source copying and preserves the installed libraries and selections.
+
+Run `npm run package:laragon -- --food-report <path-to-food-shrinkage-report.json>` to include the published Food totals in a Laragon deployment ZIP. The builder reads the report's workbook from the same directory and fingerprints its parsed attendance worksheet. The deployed report works with a matching worksheet in the Food library, including when the upload received a different ID. A matching report from workspace storage takes precedence.
 
 ## Browser and session state
 

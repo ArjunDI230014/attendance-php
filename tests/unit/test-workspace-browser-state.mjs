@@ -9,9 +9,9 @@ class Element{
 globalThis.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
 globalThis.Option=class{constructor(text,value){this.text=text;this.value=value;}};
 globalThis.location={href:'http://localhost/attendance_php/people.php',hash:'',assign(url){this.last=url;},replace(url){this.last=url;}};
-async function open(workspace,account='',canEdit=true,page='people',workbook=null){
+async function open(workspace,account='',canEdit=true,page='people',workbook=null,shrinkageReport=null){
  elements=new Map();pageListeners={};globalThis.document={getElementById(id){if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id);},createElement:id=>new Element(id),querySelectorAll:()=>[],addEventListener(type,fn){pageListeners[type]=fn;},body:{dataset:{}}};
- globalThis.window={SFSN_WORKSPACE:workspace,SFSN_PAGE:page,SFSN_ACCOUNT_SCOPE:account,SFSN_CAN_EDIT:canEdit,SFSN_WORKBOOK:workbook,addEventListener(){},scrollTo(){}};
+ globalThis.window={SFSN_WORKSPACE:workspace,SFSN_PAGE:page,SFSN_ACCOUNT_SCOPE:account,SFSN_CAN_EDIT:canEdit,SFSN_WORKBOOK:workbook,SFSN_SHRINKAGE_REPORT:shrinkageReport,addEventListener(){},scrollTo(){}};
  const el=id=>document.getElementById(id);el('basis').value='work';el('productive').value='100';
  const {initializeDashboard}=await import(`../../app/public/assets/js/dashboard/app.mjs?workspace=${workspace}&run=${Math.random()}`);initializeDashboard();
  return el;
@@ -132,6 +132,100 @@ selectCategory('worked');
 assert.match(table(),/Planned Agent/,'Keep mixed work and leave days that include work');
 assert.match(table(),/Worked Agent/);
 assert.doesNotMatch(table(),/Off Agent/);
+// Daily Scheduled (worked), Planned and Unplanned counts from the Dec 1–15 comparison.
+const decemberCounts=[
+ [13,0,0], [15,0,0], [16,0,0], [14,0,2], [11,1,2],
+ [14,2,1], [19,2,0], [15.5,1.5,1], [14.5,1,2.5], [14,2,1],
+ [14,3,2], [14,2,2], [15,0,0], [12,1,4], [13,3,2],
+];
+const december={...sample,rows:decemberCounts.flatMap(([worked,planned,unplanned],index)=>{
+ const date=`2026-12-${String(index+1).padStart(2,'0')}`;
+ const rows=[];
+ for(let i=0;i<Math.floor(worked);i++)rows.push([date,`Worked ${i}`,1,1,0,0,0,'Worked','Chat']);
+ for(let i=0;i<Math.floor(planned);i++)rows.push([date,`Planned ${i}`,0,0,0,1,0,'AL','Chat']);
+ for(let i=0;i<Math.floor(unplanned);i++)rows.push([date,`Unplanned ${i}`,1,0,0,0,1,'MC','Chat']);
+ if(planned%1)rows.push([date,'Half planned',0.5,0.5,0,0.5,0,'AMAL','Chat']);
+ if(unplanned%1)rows.push([date,'Half unplanned',1,0.5,0,0,0.5,'PMMC','Chat']);
+ return rows;
+})};
+december.rows.push(['2026-12-16','Off Agent',0,0,1,0,0,'Off','Chat']);
+el=await open('food','december-editor',true,'overview',december);
+const kpis=()=>el('kpis').innerHTML;
+assert.match(kpis(),/Total shrinkage<span>↗<\/span><\/div><div class="kpi-value ">14\.52%/);
+assert.match(kpis(),/Planned leave<span>↗<\/span><\/div><div class="kpi-value ">6\.90%/);
+assert.match(kpis(),/Unplanned absence<span>↗<\/span><\/div><div class="kpi-value ">7\.62%/);
+assert.match(chart(),/Dec 26: 14\.52% total/);
+el('basis').value='calendar';
+el('basis').dispatchEvent(new Event('change'));
+assert.match(kpis(),/Total shrinkage<span>↗<\/span><\/div><div class="kpi-value warn">15\.02%/);
+
+const otherFixture={
+ ...sample,
+ headers:[...sample.headers,'Actual Other Count'],
+ rows:[
+  ['2026-12-01','Planned Agent',0,0,0,1,0,'AL','Chat',0],
+  ['2026-12-01','Other Agent',0,0,0,0,0,'Other','Chat',1],
+ ],
+};
+el=await open('food','',true,'overview',otherFixture);
+assert.match(kpis(),/Total shrinkage<span>↗<\/span><\/div><div class="kpi-value warn">50\.00%/,'Include recorded Others in the denominator');
+
+const scheduleFixture={
+ ...sample,
+ headers:[...sample.headers,'Scheduled','Reporting Ref','Agent Status'],
+ rows:[
+  ['2026-12-15','Worked',null,null,null,null,null,'15:00:00','Chat','15:00:00',1,'Active'],
+  ['2026-12-15','Worked',1,null,null,null,null,'','Chat','15:00:00','-','Active'],
+  ['2026-12-15','Unplanned',null,0,0,0,1,'MC','Chat','15:00:00','UNPLANNED','Active'],
+  ['2026-12-15','Planned',null,null,0,null,null,'BL','Chat','BL','PLANNED','Active'],
+  ['2026-12-15','Pending',null,null,null,null,null,'','Chat','15:00:00','-','Active'],
+  ['2026-12-15','Resigned',1,null,null,null,null,'','Chat','13:00:00','-','Resigned'],
+  ['2026-12-16','Future shift',1,null,null,null,null,'','Chat','13:00:00','-','Active'],
+ ],
+};
+el=await open('food','',true,'overview',scheduleFixture);
+el('status').value='Active';
+el('status').dispatchEvent(new Event('change'));
+assert.match(el('scope').textContent,/3 staff · 3 measured staff-days/);
+assert.match(kpis(),/Attendance<span>↗<\/span><\/div><div class="kpi-value good">50\.0%/);
+assert.match(kpis(),/Total shrinkage<span>↗<\/span><\/div><div class="kpi-value warn">50\.00%/);
+assert.match(chart(),/Dec 26: 50\.00% total/);
+assert.match(el('metric-note').innerHTML,/Pending shifts contribute 1 scheduled day to shrinkage/);
+el('basis').value='calendar';
+el('basis').dispatchEvent(new Event('change'));
+assert.match(kpis(),/Total shrinkage<span>↗<\/span><\/div><div class="kpi-value warn">66\.67%/);
+assert.doesNotMatch(el('metric-note').innerHTML,/Pending shifts contribute/);
+
+const reportFixture={
+ ...december,
+ headers:[...december.headers,'Agent Status'],
+ rows:december.rows.filter(row=>row[0]<='2026-12-15').map(row=>{
+  if(row[0]==='2026-12-13'&&row[1]==='Worked 0')return [row[0],row[1],1,0,0,0,1,'MC','Chat','Active'];
+  return [...row,'Active'];
+ }),
+};
+const scheduleReport={
+ source:'December schedule / IH IR Shrinkage',
+ team:'Chat',
+ days:decemberCounts.map(([scheduled,planned,unplanned],i)=>({
+  date:`2026-12-${String(i+1).padStart(2,'0')}`,scheduled,planned,unplanned,other:0,
+ })),
+};
+el=await open('food','',true,'overview',reportFixture,scheduleReport);
+el('team').value='Chat';
+el('team').dispatchEvent(new Event('change'));
+clickMonth('2026-12');
+assert.match(kpis(),/Total shrinkage<span>↗<\/span><\/div><div class="kpi-value ">14\.52%/);
+assert.match(kpis(),/213 worked \/ 233\.5 expected/,'Attendance uses the detailed workbook');
+assert.match(kpis(),/Schedule report · Target/);
+assert.match(chart(),/Dec 26: 14\.52% total/);
+el('status').value='Active';
+el('status').dispatchEvent(new Event('change'));
+assert.match(kpis(),/Total shrinkage<span>↗<\/span><\/div><div class="kpi-value ">14\.96%/,'Use detailed data for a status subset');
+assert.doesNotMatch(kpis(),/Schedule report/);
 console.log('PASS: shrinkage targets stay separate across workspaces and accounts, and Viewers cannot edit them.');
 console.log('PASS: months remain selectable and All restores the workbook date range while keeping other filters.');
 console.log('PASS: attendance categories filter the register and chart, preserve partial days, and clear with Reset filters.');
+console.log('PASS: work-opportunity shrinkage averages the daily rates for the Dec 1–15 comparison and includes recorded Others.');
+console.log('PASS: shrinkage recovers confirmed count categories and includes pending shifts without inflating attendance.');
+console.log('PASS: the published schedule supplies shrinkage for its report scope while attendance and status subsets use detail records.');

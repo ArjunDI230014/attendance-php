@@ -1,20 +1,21 @@
-import {agg,group,staff,filter,normalize,attendanceCategories} from './model.mjs';
+import {agg,group,staff,filter,normalize,attendanceCategories,withScheduledShifts,reportedShrinkageRows} from './model.mjs';
 import {openAgentDetails,agentLeaveExport} from './agent-details.mjs';
 export function initializeDashboard(state = window) {
 const lifetime=new AbortController();
 const listen=(target,type,handler)=>target.addEventListener(type,handler,{signal:lifetime.signal});
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>n==null?'n.a.':Number(n).toLocaleString('en-MY',{maximumFractionDigits:1}),pct=n=>n==null?'n.a.':n.toFixed(1)+'%',monthLabel=s=>new Date(s+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});
+const fmt=n=>n==null?'n.a.':Number(n).toLocaleString('en-MY',{maximumFractionDigits:1}),pct=(n,digits=1)=>n==null?'n.a.':n.toFixed(digits)+'%',monthLabel=s=>new Date(s+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});
 const dayNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const workspace=state.SFSN_WORKSPACE;
 if(!['marketplace','food'].includes(workspace))throw Error('Choose Marketplace or Food from the main page.');
 const canEdit=state.SFSN_CAN_EDIT!==false;
+const shrinkageReport=state.SFSN_SHRINKAGE_REPORT;
 const accountScope=state.SFSN_ACCOUNT_SCOPE ? 'account:'+state.SFSN_ACCOUNT_SCOPE+':' : '';
 const workspaceUrl=path=>path+(path.includes('?')?'&':'?')+'workspace='+workspace;
 const initialPage=state.SFSN_PAGE==='people'||(!state.SFSN_PAGE&&location.hash==='#people')?'people':'overview';
 const storagePrefix='sfsn:'+new URL('.',location.href).pathname+':'+accountScope+workspace+':';
 const storage={get(k,f){try{return JSON.parse(localStorage.getItem(storagePrefix+k))??f;}catch{return f;}},set(k,v){try{localStorage.setItem(storagePrefix+k,JSON.stringify(v));return true;}catch{return false;}}};
-const emptyWorkbook=()=>({source:'No workbook selected',sheet:'',rows:[],issues:[],sourceCount:0,first:null,last:null});
+const emptyWorkbook=()=>({source:'No workbook selected',sheet:'',rows:[],issues:[],scheduled:[],sourceCount:0,first:null,last:null});
 let data=emptyWorkbook(),settings=storage.get('sfsn-settings-v1',{target:15}),page=initialPage,sort={k:'u',dir:-1},filtered=[],people=[];
 let workbookMonths=[];
 const emptyState=document.createElement('section');
@@ -73,7 +74,7 @@ function svgTrend(items, selectedMonth, category) {
         const planned=(category ? amount(item) : item.pp||0)/max*plot;
         const unplanned=(category ? 0 : item.up||0)/max*plot;
         const label=monthLabel(item.k);
-        const valueLabel=category ? fmt(amount(item)) : pct(item.shrink);
+        const valueLabel=category ? fmt(amount(item)) : pct(item.shrink,2);
         const details=item.count
             ? category ? `${valueLabel} ${unit}.` : `${valueLabel} total; planned ${fmt(item.p)} days; unplanned ${fmt(item.u)} days; base ${fmt(item.base)}.`
             : 'No records for the current filters.';
@@ -90,13 +91,15 @@ function svgTrend(items, selectedMonth, category) {
     return `<svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="group" aria-label="${chartLabel}">${content}</svg>`;
 }
 
-function monthlyTrend(currentFilters, rateBasis, selectedMonth) {
+function monthlyTrend(currentFilters, rateBasis, selectedMonth, shrinkageRows, reportRows) {
     if (!selectedMonth && !currentFilters.category) {
-        return group(filtered,row=>row.d.slice(0,7),rateBasis).sort((a,b)=>a.k.localeCompare(b.k));
+        return group(shrinkageRows,row=>row.d.slice(0,7),rateBasis).sort((a,b)=>a.k.localeCompare(b.k));
     }
     // Keep month navigation available even when the category has no matching records in a month.
-    const comparison=selectedMonth ? filter(data.rows,{...currentFilters,start:'',end:''}) : filtered;
+    const allDates={...currentFilters,start:'',end:''};
+    const comparison=selectedMonth ? withScheduledShifts(filter(data.rows,allDates),data.scheduled,allDates,rateBasis) : shrinkageRows;
     const byMonth=new Map(group(comparison,row=>row.d.slice(0,7),rateBasis).map(item=>[item.k,item]));
+    if(selectedMonth&&reportRows)byMonth.set(selectedMonth,{k:selectedMonth,...agg(reportRows,rateBasis)});
     const start=currentFilters.start.slice(0,7),end=currentFilters.end.slice(0,7);
     const months=selectedMonth ? workbookMonths : workbookMonths.filter(month=>(!start||month>=start)&&(!end||month<=end));
     return months.map(k=>byMonth.get(k)??{k});
@@ -134,16 +137,25 @@ function render(){
  const fullPeriod=!selectedMonth&&currentFilters.start===(data.first||'')&&currentFilters.end===(data.last||'');
  $('trend-all').setAttribute('aria-pressed',String(fullPeriod));
  $('trend-all').disabled=workbookMonths.length===0;
- const T=agg(filtered,rateBasis),teams=group(filtered,r=>r.team,rateBasis).sort((a,b)=>(b.up||0)-(a.up||0)),days=group(filtered,r=>dayNames[(new Date(r.d+'T00:00:00Z').getUTCDay()+6)%7],rateBasis);
- $('kpis').innerHTML=kpi('Attendance',pct(T.att),`${fmt(T.aw)} worked / ${fmt(T.aw+T.u)} expected`,'good')+kpi('Unplanned absence',pct(T.up),`${fmt(T.u)} day equivalents`)+kpi('Total shrinkage',pct(T.shrink),category?'':`Target ≤ ${settings.target}%`,!category&&T.shrink>settings.target?'warn':'')+kpi('Planned leave',pct(T.pp),`${fmt(T.p)} day equivalents`)+kpi('Staff in selection',fmt(T.staff))+kpi('Late arrivals logged',fmt(T.late),'Recorded logs; no completeness claim');
+ const reportRows=reportedShrinkageRows(shrinkageReport,currentFilters,rateBasis);
+ const shrinkageRows=reportRows??withScheduledShifts(filtered,data.scheduled,currentFilters,rateBasis);
+ const T=agg(shrinkageRows,rateBasis),teams=group(shrinkageRows,r=>r.team,rateBasis).sort((a,b)=>(b.up||0)-(a.up||0)),days=group(shrinkageRows,r=>dayNames[(new Date(r.d+'T00:00:00Z').getUTCDay()+6)%7],rateBasis);
+ const actual=reportRows?agg(filtered,rateBasis):T;
+ const shrinkageTarget=category?'':`${reportRows?'Schedule report · ':''}Target ≤ ${settings.target}%`;
+ $('kpis').innerHTML=kpi('Attendance',pct(actual.att),`${fmt(actual.aw)} worked / ${fmt(actual.aw+actual.u)} expected`,'good')+kpi('Unplanned absence',pct(T.up,2),`${fmt(T.u)} day equivalents`)+kpi('Total shrinkage',pct(T.shrink,2),shrinkageTarget,!category&&T.shrink>settings.target?'warn':'')+kpi('Planned leave',pct(T.pp,2),`${fmt(T.p)} day equivalents`)+kpi('Staff in selection',fmt(actual.staff))+kpi('Late arrivals logged',fmt(actual.late),'Recorded logs; no completeness claim');
  $('target-label').textContent=settings.target+'%';
  $('trend-title').textContent=category ? category.label+' by month' : 'Leave & absence trend';
- $('trend-basis').textContent=category ? 'Monthly '+(category.unit??'day equivalents') : 'Monthly share of the selected rate basis';
+ $('trend-basis').textContent=category ? 'Monthly '+(category.unit??'day equivalents') : rateBasis==='calendar' ? 'Monthly share of source calendar days' : 'Average daily shrinkage by month';
  $('trend-target').hidden=$('trend-legend').hidden=Boolean(category);
- $('trend-chart').innerHTML=svgTrend(monthlyTrend(currentFilters,rateBasis,selectedMonth),selectedMonth,category);
+ $('trend-chart').innerHTML=svgTrend(monthlyTrend(currentFilters,rateBasis,selectedMonth,shrinkageRows,reportRows),selectedMonth,category);
  const mx=Math.max(1,...teams.map(a=>a.up||0));$('team-chart').innerHTML=teams.length?teams.map(a=>`<button class="hbar" data-team="${esc(a.k)}"><span>${esc(a.k)}</span><span class="bar-track"><span class="bar-fill" style="display:block;width:${(a.up||0)/mx*100}%"></span></span><span class="bar-value">${pct(a.up)} <small>${fmt(a.u)}d</small></span></button>`).join(''):'<div class="empty">No usable team records.</div>';
  $('weekday-chart').innerHTML=weekdayChart(days);
- $('metric-note').innerHTML=`${category ? 'Rates use the records that match the attendance category. ' : ''}Attendance = worked ÷ (worked + unplanned). Leave-rate base = ${basis()==='work'?'worked + planned + unplanned':'worked + off + planned + unplanned'} (${fmt(T.base)} days). The latest month may be partial. <button class="text-button" data-settings data-editor-only>Shrinkage target</button>`;
+ const rateNote=rateBasis==='calendar'
+     ? `Shrinkage rates use the selected calendar total (worked + planned + unplanned + other + off, ${fmt(T.base)} days).`
+     : 'Shrinkage averages the daily rates calculated from scheduled + planned + unplanned + other. Dates with work opportunities count equally.';
+ const pendingNote=T.pending?` Pending shifts contribute ${fmt(T.pending)} scheduled ${T.pending===1?'day':'days'} to shrinkage.`:'';
+ const reportNote=reportRows?` Shrinkage source is ${esc(shrinkageReport.source)}. Attendance uses the selected attendance workbook.`:'';
+ $('metric-note').innerHTML=`${category ? 'Rates use the records that match the attendance category. ' : ''}Attendance = worked ÷ (worked + unplanned). ${rateNote}${pendingNote}${reportNote} The latest month may be partial. <button class="text-button" data-settings data-editor-only>Shrinkage target</button>`;
 }
 function openPerson(nm){openAgentDetails({data,nm,basis:basis(),selectedFilters:filters(),onExport:(profile,rows)=>{if(!canEdit)return;const records=agentLeaveExport(profile,rows),id=String(profile.summary.id||'agent').replace(/[^a-zA-Z0-9_-]/g,'');download('SFSN-'+id+'-leave-details.csv','\ufeff'+records.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');}});}
 function download(name,text,type){const blob=new Blob([text],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=workspace+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
